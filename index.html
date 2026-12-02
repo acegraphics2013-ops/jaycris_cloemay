@@ -2718,9 +2718,9 @@
             <h2 id="h-rsvp" data-i18n="rsvpTitle">Will you celebrate with us?</h2>
             <div class="divider" data-divider></div>
             <p class="note" style="margin-top:1rem" id="rsvpNote"></p>
-            <!-- explains how to change a reply (same name + same mobile = update) -->
-            <p class="note" id="rsvpEditNote" data-i18n="rsvpEditNote">Need to change your reply? Send the form again
-              with the same name and the same mobile number, and we will update it.</p>
+            <!-- explains how to change a reply -->
+            <p class="note" id="rsvpEditNote" data-i18n="rsvpEditNote">Need to change your reply? Simply send the form
+              again or contact us below.</p>
             <!-- contact for RSVP questions (DATA.rsvp.contact) -->
             <p class="note rsvp-contact" id="rsvpContact" hidden></p>
           </div>
@@ -3236,7 +3236,10 @@
 
       /* ---- RSVP ---- */
       rsvp: {
-        /* EDIT: paste your Google Apps Script web app URL here (see README, step 2) */
+        /* Direct email delivery via FormSubmit.co (no Google Apps Script needed).
+           First submission sends a one-time activation link to this email. */
+        formEmail: "cloe.mont28@gmail.com",
+        /* Optional: Google Apps Script web app URL (if set, overrides formEmail and saves to Sheets). */
         scriptUrl: "",
         deadlineISO: "2026-12-10T23:59:59+08:00",   // form closes after this moment
         deadlineText: "December 10, 2026",
@@ -3289,7 +3292,7 @@
           faqEyebrow: "FAQ", faqTitle: "Good to know",
           rsvpEyebrow: "RSVP", rsvpTitle: "Will you celebrate with us?",
           rsvpNote: "Kindly reply on or before {deadline}.",
-          rsvpEditNote: "Need to change your reply? Send the form again with the same name and the same mobile number, and we will update it.",
+          rsvpEditNote: "Need to change your reply? Simply send the form again or contact us below.",
           rsvpContact: "Questions about your RSVP? Call, text or email us:",
           lblName: "Full name", lblMobile: "Mobile number", lblAttend: "Will you attend?",
           optYes: "Joyfully accepts", optNo: "Regretfully declines",
@@ -3382,7 +3385,7 @@
           rsvpEyebrow: "RSVP",                               // REVIEW WITH A NATIVE SPEAKER
           rsvpTitle: "Mosaulog ba ka uban kanamo?",          // REVIEW WITH A NATIVE SPEAKER
           rsvpNote: "Palihug pagtubag sa dili pa molapas ang {deadline}.", // REVIEW WITH A NATIVE SPEAKER
-          rsvpEditNote: "Gusto ba nimo usbon ang imong tubag? Ipadala pag-usab ang form gamit ang samang pangalan ug samang mobile number, ug among i-update kini.", // REVIEW WITH A NATIVE SPEAKER
+          rsvpEditNote: "Gusto ba nimo usbon ang imong tubag? Ipadala lang pag-usab ang form o kontaka kami sa ubos.", // REVIEW WITH A NATIVE SPEAKER
           rsvpContact: "Naa kay pangutana bahin sa RSVP? Tawag, text o email kanamo:", // REVIEW WITH A NATIVE SPEAKER
           lblName: "Tibuok nga pangalan",                    // REVIEW WITH A NATIVE SPEAKER
           lblMobile: "Mobile number",                        // REVIEW WITH A NATIVE SPEAKER
@@ -3790,21 +3793,53 @@
         if (now() > deadline) { showClosed(); return; }
         const v = validate(); if (!v) return;
         const attending = form.attend.value;
-        const payload = { action: 'rsvp', name: v.name, mobile: v.mobile, attending, seats: attending === 'yes' ? +form.seats.value : 0, diet: attending === 'yes' ? form.diet.value.trim() : '', message: form.message.value.trim(), website: form.website.value };
+        const seats = attending === 'yes' ? +form.seats.value : 0;
+        const diet = attending === 'yes' ? form.diet.value.trim() : '';
+        const message = form.message.value.trim();
         const btn = $('#sendBtn'); btn.disabled = true; btn.textContent = T('btnSending');
+        const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 20000);
         try {
-          if (!R.scriptUrl) { await new Promise(r => setTimeout(r, 600)); showThanks(attending, true, false); return; }
-          const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 20000);
-          const res = await fetch(R.scriptUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload), signal: ctl.signal });
-          clearTimeout(to);
-          const out = await res.json();
-          if (out.ok) showThanks(attending, false, !!out.updated);
-          else if (out.error === 'duplicate') showErr('e-form', T('errDup'));   // same name, different mobile
-          else if (out.error === 'closed') showClosed();
-          else showErr('e-form', T('errGeneric'));
+          if (R.scriptUrl) {
+            const payload = { action: 'rsvp', name: v.name, mobile: v.mobile, attending, seats, diet, message, website: form.website.value };
+            const res = await fetch(R.scriptUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload), signal: ctl.signal });
+            const out = await res.json();
+            if (out.ok) showThanks(attending, false, !!out.updated);
+            else if (out.error === 'duplicate') showErr('e-form', T('errDup'));   // same name, different mobile
+            else if (out.error === 'closed') showClosed();
+            else showErr('e-form', T('errGeneric'));
+          } else if (R.formEmail) {
+            if (form.website.value) { showThanks(attending, false, false); return; }   // honeypot trap
+            if (location.protocol === 'file:') { showErr('e-form', 'Please open this page through a web server (e.g. localhost or your live site URL) to send RSVPs.'); return; }
+            const replyText = attending === 'yes' ? 'Joyfully accepts' : 'Regretfully declines';
+            const seatLabel = seats === 1 ? '1 seat' : `${seats} seats`;
+            const payload = {
+              name: v.name,
+              mobile: v.mobile,
+              reply: replyText,
+              seats: attending === 'yes' ? String(seats) : '0',
+              dietary: diet || '-',
+              message: message || '-',
+              _subject: `Wedding RSVP: ${v.name} — ${attending === 'yes' ? `Attending (${seatLabel})` : 'Declined'}`,
+              _template: 'table',
+              _captcha: 'false',
+              _honey: form.website.value
+            };
+            const res = await fetch('https://formsubmit.co/ajax/' + encodeURIComponent(R.formEmail), {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+              body: JSON.stringify(payload),
+              signal: ctl.signal
+            });
+            const out = await res.json();
+            if (out.success === true || out.success === 'true') showThanks(attending, false, false);
+            else if (out.message && /activat/i.test(out.message)) showErr('e-form', 'Almost ready: check ' + R.formEmail + ' and click the FormSubmit activation link, then try again.');
+            else showErr('e-form', T('errGeneric'));
+          } else {
+            await new Promise(r => setTimeout(r, 600)); showThanks(attending, true, false);
+          }
         } catch (err) {
           showErr('e-form', T('errNetwork'));
-        } finally { btn.disabled = false; btn.textContent = T('btnSend'); }
+        } finally { clearTimeout(to); btn.disabled = false; btn.textContent = T('btnSend'); }
       });
 
       /* ---------- apply the chosen language to everything on the page ---------- */
