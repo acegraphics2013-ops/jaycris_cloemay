@@ -1539,7 +1539,19 @@
       margin: 0 0 1rem
     }
 
-    /* RSVP contact line: number and email as tappable pills */
+    /* RSVP contact line: emphasized reminder + number and email as tappable pills */
+    #rsvpEditNote {
+      background: var(--blush);
+      border: 1px solid var(--rose);
+      border-left: 4px solid var(--rose-text);
+      border-radius: .75rem;
+      padding: .85rem 1rem;
+      margin: .9rem auto 0;
+      max-width: 34rem;
+      color: var(--ink);
+      font-weight: 600
+    }
+
     .rsvp-contact .links {
       display: flex;
       flex-wrap: wrap;
@@ -1563,8 +1575,18 @@
       overflow-wrap: anywhere
     }
 
+    .rsvp-contact a.sms {
+      background: var(--peach);
+      border-color: var(--coral);
+      color: var(--btn-text)
+    }
+
     .rsvp-contact a:hover {
       background: var(--blush)
+    }
+
+    .rsvp-contact a.sms:hover {
+      background: var(--coral)
     }
 
     .gift-hint {
@@ -2416,6 +2438,9 @@
       <symbol id="i-phone" viewBox="0 0 24 24">
         <path d="M8 3h8v18H8zM11 18h2" />
       </symbol>
+      <symbol id="i-sms" viewBox="0 0 24 24">
+        <path d="M4 5h16v11H8l-4 4z" />
+      </symbol>
       <symbol id="i-mail" viewBox="0 0 24 24">
         <path d="M3 6h18v12H3zM3 6l9 7 9-7" />
       </symbol>
@@ -2718,9 +2743,9 @@
             <h2 id="h-rsvp" data-i18n="rsvpTitle">Will you celebrate with us?</h2>
             <div class="divider" data-divider></div>
             <p class="note" style="margin-top:1rem" id="rsvpNote"></p>
-            <!-- explains how to change a reply -->
-            <p class="note" id="rsvpEditNote" data-i18n="rsvpEditNote">Need to change your reply? Simply send the form
-              again or contact us below.</p>
+            <!-- emphasized manual texting reminder + how to change a reply -->
+            <p class="note" id="rsvpEditNote" data-i18n="rsvpEditNote">Important: To make sure we receive your reply (or
+              any changes), please also send us a quick text message at 0985 356 9278—do not rely on email alone.</p>
             <!-- contact for RSVP questions (DATA.rsvp.contact) -->
             <p class="note rsvp-contact" id="rsvpContact" hidden></p>
           </div>
@@ -3234,8 +3259,9 @@
           faqEyebrow: "FAQ", faqTitle: "Good to know",
           rsvpEyebrow: "RSVP", rsvpTitle: "Will you celebrate with us?",
           rsvpNote: "Kindly reply on or before {deadline}.",
-          rsvpEditNote: "Need to change your reply? Simply send the form again or contact us below.",
-          rsvpContact: "Questions about your RSVP? Call, text or email us:",
+          rsvpEditNote: "Important: To make sure we receive your reply (or any changes), please also send us a quick text message at 0985 356 9278—do not rely on email alone.",
+          rsvpContact: "Text, call, or email us directly to confirm or update your RSVP:",
+          smsLabel: "Text", callLabel: "Call",
           lblName: "Full name", lblMobile: "Mobile number", lblAttend: "Will you attend?",
           optYes: "Joyfully accepts", optNo: "Regretfully declines",
           lblSeats: "Seats reserved for you", lblSeatOne: "Seat reserved for you: 1", seatOne: "{n} seat", seatMany: "{n} seats",
@@ -3327,8 +3353,9 @@
           rsvpEyebrow: "RSVP",                               // REVIEW WITH A NATIVE SPEAKER
           rsvpTitle: "Mosaulog ba ka uban kanamo?",          // REVIEW WITH A NATIVE SPEAKER
           rsvpNote: "Palihug pagtubag sa dili pa molapas ang {deadline}.", // REVIEW WITH A NATIVE SPEAKER
-          rsvpEditNote: "Gusto ba nimo usbon ang imong tubag? Ipadala lang pag-usab ang form o kontaka kami sa ubos.", // REVIEW WITH A NATIVE SPEAKER
-          rsvpContact: "Naa kay pangutana bahin sa RSVP? Tawag, text o email kanamo:", // REVIEW WITH A NATIVE SPEAKER
+          rsvpEditNote: "Importante: Aron masiguro nga madawat namo ang inyong tubag (o kausaban), palihug pag-text usab sa 0985 356 9278—ayaw lang pagsalig sa email.", // REVIEW WITH A NATIVE SPEAKER
+          rsvpContact: "I-text, tawagi, o i-email kami direkta aron makumpirma o mausab ang inyong RSVP:", // REVIEW WITH A NATIVE SPEAKER
+          smsLabel: "I-text", callLabel: "Tawag",           // REVIEW WITH A NATIVE SPEAKER
           lblName: "Tibuok nga pangalan",                    // REVIEW WITH A NATIVE SPEAKER
           lblMobile: "Mobile number",                        // REVIEW WITH A NATIVE SPEAKER
           lblAttend: "Motambong ka ba?",                     // REVIEW WITH A NATIVE SPEAKER
@@ -3675,14 +3702,17 @@
         $('#lblSeats').textContent = T(maxSeats === 1 ? 'lblSeatOne' : 'lblSeats');
         sel.hidden = maxSeats === 1;
       }
-      /* contact line under the RSVP heading: tap to call / tap to email */
+      /* contact line under the RSVP heading: tap to text / call / email */
       (function () {
         const c = R.contact || {}, num = String(c.mobile || '').replace(/\D/g, ''), mail = String(c.email || '').trim();
         const items = [];
-        if (/^09\d{9}$/.test(num)) items.push(`<a href="tel:+63${num.slice(1)}">${ico('i-phone')} ${esc(c.mobile)}</a>`);
+        if (/^09\d{9}$/.test(num)) {
+          items.push(`<a class="sms" href="sms:+63${num.slice(1)}">${ico('i-sms')} <span data-i18n="smsLabel">Text</span> ${esc(c.mobile)}</a>`);
+          items.push(`<a href="tel:+63${num.slice(1)}">${ico('i-phone')} <span data-i18n="callLabel">Call</span> ${esc(c.mobile)}</a>`);
+        }
         if (/^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(mail)) items.push(`<a href="mailto:${esc(mail)}">${ico('i-mail')} ${esc(mail)}</a>`);
         if (!items.length) return;
-        $('#rsvpContact').innerHTML = `<span data-i18n="rsvpContact">Questions about your RSVP? Call, text or email us:</span><span class="links">${items.join('')}</span>`;
+        $('#rsvpContact').innerHTML = `<span data-i18n="rsvpContact">Text, call, or email us directly to confirm or update your RSVP:</span><span class="links">${items.join('')}</span>`;
         $('#rsvpContact').hidden = false;
       })();
       function showClosed() { $('#formCard').hidden = true; $('#rsvpEditNote').hidden = true; $('#closedMsg').hidden = false; }
