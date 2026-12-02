@@ -122,7 +122,7 @@ Everything about the wedding lives in the clearly labeled `1. WEDDING DATA` bloc
 | Story photos | `photo: ""` inside `story` | put a file in `images/`, then `photo: "images/name.jpg"` |
 | Entourage and sponsors | `entourage:` | a pair is two names, a single name stands alone |
 | Dress code colors | `dress:` | |
-| Gallery photos | `gallery:` / `galleryShownFirst:` | 50 photos in `images/gallery/` (web copies: `.jpg`, `-600.webp`, `-1200.webp`). The first 8 show; **View all photos** shows the rest. Reorder lines to change which come first. The camera originals in `images/gallerry_add/` are not uploaded (see `.gitignore`) |
+| Gallery photos | `gallery:` / `galleryShownFirst:` | 50 memory photos in `images/gallery_memories/`. The first 8 show; **View all photos** shows the rest. Reorder lines to change which come first. |
 | Hero and invitation photo | `heroPhoto:` / `invitePhoto:` | if you change the hero photo, also change the `preload` line in `<head>` |
 | Fast photo versions | `photoSizes:` | see **Photos** below |
 | Music | `music:` | put the mp3 in `music/`, then `src: "music/name.mp3"` |
