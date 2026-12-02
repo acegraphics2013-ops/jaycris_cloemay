@@ -37,7 +37,7 @@ Useful links while testing (add to the address):
 |---|---|
 | `?intro` | shows the envelope again (it normally shows once per browser session) |
 | `?to=Maria%20Santos` | personal greeting "Dear Maria Santos," and the RSVP name filled in |
-| `?seats=1` or `?seats=3` | sets how many seats that guest may reserve (default is 2, maximum 10) |
+| `?seats=1` or `?seats=3` | sets how many seats that guest may reserve (default is 5, maximum 10) |
 | `?to=Maria%20Santos&seats=3` | both together (this is what the admin link generator makes) |
 | `?admin` | opens the RSVP admin page |
 | `?now=2026-12-19T09:00` | **testing only:** the page acts as if it were that date and time. Try `2026-12-11T08:00` (RSVP closed), `2026-12-18T15:00` (wedding day) or `2026-12-19T09:00` (after the wedding). The Google script always uses the real date. |
