@@ -3740,7 +3740,7 @@
         const message = form.message.value.trim();
         const replyText = attending === 'yes' ? 'Joyfully accepts' : 'Regretfully declines';
         const seatLabel = seats === 1 ? '1 seat' : `${seats} seats`;
-        const payload = {
+        const fields = {
           name: v.name,
           mobile: v.mobile,
           reply: replyText,
@@ -3752,13 +3752,15 @@
           _captcha: 'false',
           _honey: form.website.value
         };
+        const fd = new FormData();
+        Object.entries(fields).forEach(([k, val]) => fd.append(k, val));
         const btn = $('#sendBtn'); btn.disabled = true; btn.textContent = T('btnSending');
-        const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 20000);
+        const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 45000);
         try {
           const res = await fetch('https://formsubmit.co/ajax/' + R.formEmail, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-            body: JSON.stringify(payload),
+            headers: { Accept: 'application/json' },
+            body: fd,
             signal: ctl.signal
           });
           const out = await res.json().catch(() => ({}));
@@ -3766,6 +3768,25 @@
           else if (out.message && /activat/i.test(out.message)) showErr('e-form', 'Almost ready: check ' + R.formEmail + ' and click the FormSubmit activation link once, then submit again.');
           else showErr('e-form', T('errGeneric'));
         } catch (err) {
+          console.error('RSVP AJAX failed:', err);
+          if (err && err.name !== 'AbortError' && navigator.onLine !== false) {
+            // Fallback to standard POST (handles first-time FormSubmit activation or blocked XHR/fetch)
+            const nextUrl = new URL(location.href);
+            nextUrl.searchParams.set('rsvp', attending);
+            nextUrl.hash = 'rsvp';
+            const f = document.createElement('form');
+            f.method = 'POST';
+            f.action = 'https://formsubmit.co/' + R.formEmail;
+            f.style.display = 'none';
+            Object.entries({ ...fields, _next: nextUrl.toString() }).forEach(([k, val]) => {
+              const inp = document.createElement('input');
+              inp.type = 'hidden'; inp.name = k; inp.value = val;
+              f.appendChild(inp);
+            });
+            document.body.appendChild(f);
+            f.submit();
+            return;
+          }
           showErr('e-form', T('errNetwork'));
         } finally { clearTimeout(to); btn.disabled = false; btn.textContent = T('btnSend'); }
       });
@@ -3901,7 +3922,12 @@
         map.forEach((a, s) => spy.observe(s));
       }
 
-      if (isAdmin) initAdmin(); else { renderText(); initIntro(); initScroll(); }
+      if (isAdmin) initAdmin(); else {
+        const sent = params.get('rsvp');
+        if (sent === 'yes' || sent === 'no') sess.set('introSeen', '1');
+        renderText(); initIntro(); initScroll();
+        if (sent === 'yes' || sent === 'no') showThanks(sent);
+      }
     })();
   </script>
 </body>
