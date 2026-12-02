@@ -19,7 +19,7 @@
   Music ............................................. DATA.music.src  (+ music/ folder)
   Gift details ...................................... DATA.gifts
   Coordinator name and mobile ....................... DATA.coordinator
-  RSVP deadline, seats, Google Sheet link ........... DATA.rsvp
+  RSVP deadline, seats, email ....................... DATA.rsvp
   Reminder message for guests ....................... DATA.rsvp.reminderText
   Photo album link (shown after the wedding) ........ DATA.albumUrl
   Waze pins ......................................... DATA.ceremony.wazeLL / DATA.reception.wazeLL
@@ -2820,67 +2820,15 @@
     <button id="lbN" type="button" aria-label="Next photo">&rsaquo;</button>
   </div>
 
-  <!-- ============ ADMIN (opened with ?admin) ============ -->
+  <!-- ============ ADMIN / GUEST LINKS (opened with ?admin) ============ -->
   <main class="admin" id="admin" hidden>
     <div class="wrap">
-      <h1>RSVP Admin</h1>
-      <form class="login" id="adminLogin" novalidate>
-        <div><label for="apw">Admin password</label><input type="password" id="apw" autocomplete="current-password"
-            required></div>
-        <p class="err" id="aerr" role="alert" hidden></p>
-        <button class="btn" type="submit" id="aSign">Sign in</button>
-      </form>
-      <div id="adminBody" hidden>
-        <div class="tabs" role="tablist" aria-label="Admin sections">
-          <button type="button" role="tab" id="tabReplies" aria-controls="panelReplies"
-            aria-selected="true">Replies</button>
-          <button type="button" role="tab" id="tabLinks" aria-controls="panelLinks" aria-selected="false"
-            tabindex="-1">Guest links</button>
-        </div>
+      <h1>Guest Invite Links</h1>
+      <div id="adminBody">
+        <p class="note">RSVPs are emailed directly to <strong id="adminEmail"></strong>. Use this tool to generate personal guest invite links and reminder messages.</p>
 
-        <!-- ===== Tab 1: replies from the Google Sheet ===== -->
-        <div role="tabpanel" id="panelReplies" aria-labelledby="tabReplies">
-          <div class="stats">
-            <div><b id="stAtt">0</b><span>Attending</span></div>
-            <div><b id="stDec">0</b><span>Declined</span></div>
-            <div><b id="stSeats">0</b><span>Seats confirmed</span></div>
-            <div><b id="stAll">0</b><span>Total replies</span></div>
-          </div>
-          <div class="tools">
-            <label class="sr" for="aq">Search</label><input type="search" id="aq"
-              placeholder="Search name, mobile or message">
-            <label class="sr" for="af">Filter</label>
-            <select id="af">
-              <option value="all">All replies</option>
-              <option value="yes">Attending</option>
-              <option value="no">Declined</option>
-            </select>
-            <button class="btn sm" type="button" id="aCsv">Download CSV</button>
-            <button class="btn sm ghost" type="button" id="aRefresh">Refresh</button>
-            <button class="btn sm ghost" type="button" id="aOut">Sign out</button>
-          </div>
-          <p class="note" id="aCount"></p>
-          <div class="tablewrap" tabindex="0" aria-label="RSVP table, scrollable">
-            <table>
-              <thead>
-                <tr>
-                  <th>#</th>
-                  <th>Name</th>
-                  <th>Mobile</th>
-                  <th>Reply</th>
-                  <th>Seats</th>
-                  <th>Dietary</th>
-                  <th>Message</th>
-                  <th>Sent</th>
-                </tr>
-              </thead>
-              <tbody id="aRows"></tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- ===== Tab 2: personal invite links + who has not replied yet ===== -->
-        <div role="tabpanel" id="panelLinks" aria-labelledby="tabLinks" hidden>
+        <!-- ===== Personal invite links + reminder messages ===== -->
+        <div id="panelLinks">
           <p class="note">One guest per line: <code>name,seats</code> (for example <code>Maria Santos,2</code>).
             A first line of <code>name,seats</code> is skipped. A blank seat count uses the default
             (<span id="glDefault"></span>). Export a sheet as CSV, or paste the two columns here.</p>
@@ -2913,13 +2861,12 @@
             </table>
           </div>
 
-          <h2>Not yet replied</h2>
-          <p class="note" id="nrCount">Generate the guest links first. Names are matched to the RSVP sheet
-            ignoring capital letters, accents and extra spaces.</p>
+          <h2>Reminder messages</h2>
+          <p class="note" id="nrCount">Generate the guest links first.</p>
           <div class="tools">
             <button class="btn sm" type="button" id="nrCopy" disabled>Copy all reminders</button>
           </div>
-          <div class="tablewrap" tabindex="0" aria-label="Guests who have not replied, scrollable">
+          <div class="tablewrap" tabindex="0" aria-label="Guest reminder messages, scrollable">
             <table>
               <thead>
                 <tr>
@@ -3234,20 +3181,15 @@
         ["Is there parking?", "Yes, parking is available at both venues."]
       ],
 
-      /* ---- RSVP ---- */
+      /* ---- RSVP (sent directly to formEmail via FormSubmit.co, no Google Apps Script needed) ---- */
       rsvp: {
-        /* Direct email delivery via FormSubmit.co (no Google Apps Script needed).
-           First submission sends a one-time activation link to this email. */
         formEmail: "cloe.mont28@gmail.com",
-        /* Optional: Google Apps Script web app URL (if set, overrides formEmail and saves to Sheets). */
-        scriptUrl: "",
         deadlineISO: "2026-12-10T23:59:59+08:00",   // form closes after this moment
         deadlineText: "December 10, 2026",
         defaultMaxSeats: 5,                          // can be set per guest with ?seats=3 in their link
         /* Contact for RSVP questions, shown under "Will you celebrate with us?". "" hides that item. */
         contact: { mobile: "0985 356 9278", email: "cloe.mont28@gmail.com" },
-        adminHint: "The admin password is set in google-apps-script/Code.gs",
-        /* Reminder copied from the admin "Not yet replied" list.
+        /* Reminder copied from the ?admin guest list.
            {name} = guest name, {link} = their personal link, {deadline} = deadlineText above. */
         reminderText: "Hi {name}! This is a friendly reminder to RSVP for the wedding of Jay Cris & Cloe May on December 18, 2026. Kindly reply on or before {deadline} here: {link} Thank you!"
       },
@@ -3765,23 +3707,21 @@
       let lastThanks = null;
       function renderThanks() {
         if (!lastThanks) return;
-        const { attending, devMode, updated } = lastThanks, yes = attending === 'yes';
+        const { attending } = lastThanks, yes = attending === 'yes';
         const waze = [DATA.ceremony, DATA.reception].map(v =>
           `<a class="btn sm ghost" href="${esc(wazeUrl(v))}" target="_blank" rel="noopener">${ico('i-pin')} ${esc(T('wazeTo', { place: v.place }))}</a>`).join('');
         $('#thanks').innerHTML = `<svg class="heart" aria-hidden="true" style="fill:currentColor;stroke:none"><use href="#i-heart"/></svg>
     <h3 tabindex="-1">${esc(T('thanksTitle'))}</h3>
-    ${updated ? `<p class="note"><b>${esc(T('thanksUpdated'))}</b></p>` : ''}
     <p style="font:italic 500 1.2rem/1.6 var(--serif)">${esc(yes ? T('thanksYes', { groom: C.groom, bride: C.bride }) : T('thanksNo'))}</p>
     ${yes ? `<p class="note">${esc(T('thanksArrive', { date: T('dateLong') }))}</p>
     <p class="acts-title">${esc(T('saveDate'))}</p>
     <div class="acts"><a class="btn sm" href="${esc(gcalUrl)}" target="_blank" rel="noopener">${ico('i-cal')} ${esc(T('gcalAdd'))}</a><button class="btn sm ghost" type="button" data-ics>${ico('i-cal')} ${esc(T('icsAdd'))}</button></div>
     <p class="acts-title">${esc(T('wazeTitle'))}</p>
-    <div class="acts">${waze}</div>` : ''}
-    ${devMode ? '<div class="devnote"><b>Test mode:</b> your reply was not saved because the Google Sheet link is not set yet. Paste the web app URL into <code>DATA.rsvp.scriptUrl</code> (README, step 2).</div>' : ''}`;
+    <div class="acts">${waze}</div>` : ''}`;
       }
       $('#thanks').addEventListener('click', e => { if (e.target.closest('[data-ics]')) downloadIcs(); });
-      function showThanks(attending, devMode, updated) {
-        lastThanks = { attending, devMode, updated }; renderThanks();
+      function showThanks(attending) {
+        lastThanks = { attending }; renderThanks();
         form.hidden = true; $('#thanks').hidden = false;
         $('#formCard').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
         $('#thanks h3').focus({ preventScroll: true });
@@ -3793,50 +3733,38 @@
         if (now() > deadline) { showClosed(); return; }
         const v = validate(); if (!v) return;
         const attending = form.attend.value;
+        if (form.website.value) { showThanks(attending); return; }   // honeypot trap
+        if (location.protocol === 'file:') { showErr('e-form', 'Please open this page through a web server (such as http://localhost/... or your live site URL) to send your RSVP.'); return; }
         const seats = attending === 'yes' ? +form.seats.value : 0;
         const diet = attending === 'yes' ? form.diet.value.trim() : '';
         const message = form.message.value.trim();
+        const replyText = attending === 'yes' ? 'Joyfully accepts' : 'Regretfully declines';
+        const seatLabel = seats === 1 ? '1 seat' : `${seats} seats`;
+        const payload = {
+          name: v.name,
+          mobile: v.mobile,
+          reply: replyText,
+          seats: attending === 'yes' ? String(seats) : '0',
+          dietary: diet || '-',
+          message: message || '-',
+          _subject: `Wedding RSVP: ${v.name} — ${attending === 'yes' ? `Attending (${seatLabel})` : 'Declined'}`,
+          _template: 'table',
+          _captcha: 'false',
+          _honey: form.website.value
+        };
         const btn = $('#sendBtn'); btn.disabled = true; btn.textContent = T('btnSending');
         const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 20000);
         try {
-          if (R.scriptUrl) {
-            const payload = { action: 'rsvp', name: v.name, mobile: v.mobile, attending, seats, diet, message, website: form.website.value };
-            const res = await fetch(R.scriptUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload), signal: ctl.signal });
-            const out = await res.json();
-            if (out.ok) showThanks(attending, false, !!out.updated);
-            else if (out.error === 'duplicate') showErr('e-form', T('errDup'));   // same name, different mobile
-            else if (out.error === 'closed') showClosed();
-            else showErr('e-form', T('errGeneric'));
-          } else if (R.formEmail) {
-            if (form.website.value) { showThanks(attending, false, false); return; }   // honeypot trap
-            if (location.protocol === 'file:') { showErr('e-form', 'Please open this page through a web server (e.g. localhost or your live site URL) to send RSVPs.'); return; }
-            const replyText = attending === 'yes' ? 'Joyfully accepts' : 'Regretfully declines';
-            const seatLabel = seats === 1 ? '1 seat' : `${seats} seats`;
-            const payload = {
-              name: v.name,
-              mobile: v.mobile,
-              reply: replyText,
-              seats: attending === 'yes' ? String(seats) : '0',
-              dietary: diet || '-',
-              message: message || '-',
-              _subject: `Wedding RSVP: ${v.name} — ${attending === 'yes' ? `Attending (${seatLabel})` : 'Declined'}`,
-              _template: 'table',
-              _captcha: 'false',
-              _honey: form.website.value
-            };
-            const res = await fetch('https://formsubmit.co/ajax/' + encodeURIComponent(R.formEmail), {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-              body: JSON.stringify(payload),
-              signal: ctl.signal
-            });
-            const out = await res.json();
-            if (out.success === true || out.success === 'true') showThanks(attending, false, false);
-            else if (out.message && /activat/i.test(out.message)) showErr('e-form', 'Almost ready: check ' + R.formEmail + ' and click the FormSubmit activation link, then try again.');
-            else showErr('e-form', T('errGeneric'));
-          } else {
-            await new Promise(r => setTimeout(r, 600)); showThanks(attending, true, false);
-          }
+          const res = await fetch('https://formsubmit.co/ajax/' + R.formEmail, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: JSON.stringify(payload),
+            signal: ctl.signal
+          });
+          const out = await res.json().catch(() => ({}));
+          if (res.ok && (out.success === true || out.success === 'true')) showThanks(attending);
+          else if (out.message && /activat/i.test(out.message)) showErr('e-form', 'Almost ready: check ' + R.formEmail + ' and click the FormSubmit activation link once, then submit again.');
+          else showErr('e-form', T('errGeneric'));
         } catch (err) {
           showErr('e-form', T('errNetwork'));
         } finally { clearTimeout(to); btn.disabled = false; btn.textContent = T('btnSend'); }
@@ -3864,68 +3792,14 @@
       }
       $$('#langBox button').forEach(b => b.addEventListener('click', () => { lang = b.dataset.lang; store.set('lang', lang); renderText(); }));
 
-      /* ---------- ADMIN (?admin) ---------- */
+      /* ---------- GUEST LINKS (?admin) ---------- */
       function initAdmin() {
-        $('#site').hidden = true; $('#intro').remove(); $('#langBox').remove(); $('#admin').hidden = false; document.title = 'RSVP Admin';
+        $('#site').hidden = true; $('#intro').remove(); $('#langBox').remove(); $('#admin').hidden = false; document.title = 'Guest Invite Links';
         document.documentElement.lang = 'en'; $('.skip').href = '#admin';
-        const A = { rows: [], shown: [], guests: [], pending: [] };
-        const post = body => fetch(R.scriptUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }).then(r => r.json());
-        const isYes = r => /^joyfully/i.test(r.attending);
+        $('#adminEmail').textContent = R.formEmail;
+        const A = { guests: [] };
 
-        /* --- tabs (arrow keys move between them) --- */
-        const tabs = [$('#tabReplies'), $('#tabLinks')];
-        function selectTab(t, focus) {
-          tabs.forEach(x => { const on = x === t; x.setAttribute('aria-selected', String(on)); x.tabIndex = on ? 0 : -1; $('#' + x.getAttribute('aria-controls')).hidden = !on; });
-          if (focus) t.focus();
-        }
-        tabs.forEach((t, i) => {
-          t.addEventListener('click', () => selectTab(t));
-          t.addEventListener('keydown', e => {
-            if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-            e.preventDefault(); selectTab(tabs[(i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length], true);
-          });
-        });
-
-        /* --- replies tab --- */
-        function render() {
-          const q = $('#aq').value.trim().toLowerCase(), f = $('#af').value;
-          const rows = A.rows.filter(r => (f === 'all' || (f === 'yes') === isYes(r)) && (!q || [r.name, r.mobile, r.message, r.diet].join(' ').toLowerCase().includes(q)));
-          A.shown = rows;
-          $('#stAtt').textContent = A.rows.filter(isYes).length;
-          $('#stDec').textContent = A.rows.filter(r => !isYes(r)).length;
-          $('#stSeats').textContent = A.rows.filter(isYes).reduce((n, r) => n + (+r.seats || 0), 0);
-          $('#stAll').textContent = A.rows.length;
-          $('#aCount').textContent = `Showing ${rows.length} of ${A.rows.length} replies.`;
-          $('#aRows').innerHTML = rows.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.name)}</td><td>${esc(r.mobile)}</td><td><span class="pill ${isYes(r) ? 'yes' : 'no'}">${isYes(r) ? 'Attending' : 'Declined'}</span></td><td>${esc(r.seats)}</td><td>${esc(r.diet)}</td><td class="msg">${esc(r.message)}</td><td>${esc(r.timestamp)}${r.updated ? `<br><small>edited ${esc(r.updated)}</small>` : ''}</td></tr>`).join('') || '<tr><td colspan="8">No replies match.</td></tr>';
-          renderPending();
-        }
-        async function load(pw) {
-          if (!R.scriptUrl) { showErr('aerr', 'The Google Sheet link is not set yet (DATA.rsvp.scriptUrl).'); return false; }
-          const out = await post({ action: 'list', password: pw });
-          if (!out.ok) { showErr('aerr', out.error === 'unauthorized' ? 'Wrong password.' : out.error === 'not_configured' ? 'Set ADMIN_PASSWORD in Code.gs first.' : 'Could not load replies.'); return false; }
-          A.rows = out.rows.slice().reverse(); render(); return true;
-        }
-        const open = async pw => {
-          const btn = $('#aSign'); btn.disabled = true;
-          try { if (await load(pw)) { sess.set('adminPw', pw); $('#adminLogin').hidden = true; $('#adminBody').hidden = false; showErr('aerr', ''); } }
-          catch (e) { showErr('aerr', 'Could not reach the server. Check your connection.'); }
-          finally { btn.disabled = false; }
-        };
-        $('#adminLogin').addEventListener('submit', e => { e.preventDefault(); showErr('aerr', ''); open($('#apw').value); });
-        $('#aq').addEventListener('input', render); $('#af').addEventListener('change', render);
-        $('#aRefresh').addEventListener('click', async () => { try { await load(sess.get('adminPw') || ''); toast('Refreshed'); } catch (e) { toast('Could not refresh'); } });
-        $('#aOut').addEventListener('click', () => { sess.del('adminPw'); A.rows = []; $('#adminBody').hidden = true; $('#adminLogin').hidden = false; $('#apw').value = ''; });
-        /* CSV: guards against spreadsheet formulas; keeps the leading 0 of mobile numbers */
-        const cell = (v, kind) => { v = String(v == null ? '' : v); if (kind === 'mobile' && /^\d{11}$/.test(v)) return `"=""${v}"""`; if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
-        $('#aCsv').addEventListener('click', () => {
-          const head = ['Name', 'Mobile', 'Reply', 'Seats', 'Dietary', 'Message', 'Sent', 'Edited'];
-          const lines = [head.map(h => cell(h)).join(',')].concat((A.shown || []).map(r => [cell(r.name), cell(r.mobile, 'mobile'), cell(r.attending), cell(r.seats), cell(r.diet), cell(r.message), cell(r.timestamp), cell(r.updated)].join(',')));
-          const a = document.createElement('a');
-          a.href = URL.createObjectURL(new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
-          a.download = 'rsvp-list.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-        });
-
-        /* --- guest links tab --- */
+        /* --- guest links --- */
         // Links point at the address this admin page was opened from (or DATA.site.url when opened as a file).
         const linkBase = /^https?:$/.test(location.protocol) ? location.origin + location.pathname.replace(/index\.html$/, '') : DATA.site.url;
         const guestLink = g => linkBase + '?to=' + encodeURIComponent(g.name) + '&seats=' + g.seats;
@@ -3968,17 +3842,13 @@
             || '<tr><td colspan="5">No guests found. Use one line per guest: name,seats</td></tr>';
           $('#glCopyAll').disabled = !guests.length;
           $('#glCount').textContent = guests.length ? `${guests.length} personal link${guests.length === 1 ? '' : 's'} ready.` + (dupes ? ` ${dupes} repeated name${dupes === 1 ? '' : 's'} skipped.` : '') : '';
-          renderPending();
+          renderReminders();
         }
-        /* "Not yet replied": guest names with no RSVP of the same name in the sheet */
-        function renderPending() {
+        function renderReminders() {
           if (!A.guests.length) { $('#nrRows').innerHTML = ''; $('#nrCopy').disabled = true; return; }
-          const replied = new Set(A.rows.map(r => norm(r.name)));
-          A.pending = A.guests.filter(g => !replied.has(norm(g.name)));
-          $('#nrCount').textContent = `${A.pending.length} of ${A.guests.length} guests have not replied yet (checked against ${A.rows.length} replies; press Refresh on the Replies tab for the latest).`;
-          $('#nrRows').innerHTML = A.pending.map((g, i) => `<tr><td>${i + 1}</td><td>${esc(g.name)}</td><td>${g.seats}</td><td><button class="btn sm ghost" type="button" data-rem="${i}" aria-label="Copy reminder message for ${esc(g.name)}">Copy reminder message</button></td></tr>`).join('')
-            || '<tr><td colspan="4">Everyone on the list has replied.</td></tr>';
-          $('#nrCopy').disabled = !A.pending.length;
+          $('#nrCount').textContent = `${A.guests.length} reminder message${A.guests.length === 1 ? '' : 's'} ready.`;
+          $('#nrRows').innerHTML = A.guests.map((g, i) => `<tr><td>${i + 1}</td><td>${esc(g.name)}</td><td>${g.seats}</td><td><button class="btn sm ghost" type="button" data-rem="${i}" aria-label="Copy reminder message for ${esc(g.name)}">Copy reminder message</button></td></tr>`).join('');
+          $('#nrCopy').disabled = false;
         }
         const copied = async (text, what) => toast(await copyText(text) ? what + ' copied' : 'Could not copy; select the text and copy it');
         $('#glMake').addEventListener('click', makeLinks);
@@ -3993,11 +3863,9 @@
         });
         $('#glRows').addEventListener('click', e => { const b = e.target.closest('[data-copy]'); if (b) copied(guestLink(A.guests[+b.dataset.copy]), 'Link'); });
         $('#glCopyAll').addEventListener('click', () => copied(A.guests.map(g => `${g.name}: ${guestLink(g)}`).join('\n'), 'All links'));
-        $('#nrRows').addEventListener('click', e => { const b = e.target.closest('[data-rem]'); if (b) copied(reminder(A.pending[+b.dataset.rem]), 'Reminder'); });
-        $('#nrCopy').addEventListener('click', () => copied(A.pending.map(reminder).join('\n\n'), 'All reminders'));
+        $('#nrRows').addEventListener('click', e => { const b = e.target.closest('[data-rem]'); if (b) copied(reminder(A.guests[+b.dataset.rem]), 'Reminder'); });
+        $('#nrCopy').addEventListener('click', () => copied(A.guests.map(reminder).join('\n\n'), 'All reminders'));
         const savedCsv = sess.get('guestCsv'); if (savedCsv) { $('#glCsv').value = savedCsv; makeLinks(); }
-
-        const saved = sess.get('adminPw'); if (saved) open(saved); else $('#apw').focus();
       }
 
       /* ---------- envelope intro ---------- */
